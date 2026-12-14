@@ -9,6 +9,7 @@ from pawzura.pet import Pet
 
 from .character import draw_tomato
 from .posture import Posture
+from .theme import badge_stylesheet
 
 
 class TimerPet(Pet):
@@ -36,17 +37,8 @@ class TimerPet(Pet):
         self.badge.setMaximumWidth(self.width() - 2)
         self.badge.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.badge.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.badge.setStyleSheet("""
-            QPushButton {
-                background: #22283a;
-                color: #f4f8ff;
-                border: 1px solid #75849f;
-                border-radius: 10px;
-                padding: 2px 9px;
-                font-weight: 600;
-            }
-            QPushButton:hover { background: #343e54; }
-        """)
+        self._badge_style_key = ("ready", False)
+        self.badge.setStyleSheet(badge_stylesheet("ready", False))
         self.menu = None
 
     def set_phase(self, phase):
@@ -148,7 +140,11 @@ class TimerPet(Pet):
         super().set_walk_direction(direction)
         self.wake()  # A settled pet turns at once instead of at its next slow tick.
 
-    def set_countdown(self, text, action):
+    def set_countdown(self, text, action, phase=None, paused=False):
+        style_key = (self.posture.phase if phase is None else phase, bool(paused))
+        if style_key != self._badge_style_key:
+            self._badge_style_key = style_key
+            self.badge.setStyleSheet(badge_stylesheet(*style_key))
         label, separator, time = text.rpartition(" · ")
         metrics = self.badge.fontMetrics()
         available = self.width() - 24 - metrics.horizontalAdvance(separator + time)

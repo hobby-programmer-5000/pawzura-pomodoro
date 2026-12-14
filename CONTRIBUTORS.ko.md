@@ -8,4 +8,6 @@
 
 **Claude (Claude Code)**가 사용자의 방향에 따라 0.2.1의 검토, 수정, 테스트, 측정과 문서 작성을 도왔어요. Claude는 AI 도구예요.
 
+**Google Antigravity (Gemini)**가 사용자의 방향에 따라 0.3.0의 UI/UX 리디자인, W3C DTCG 2025.10 디자인 토큰, 접근성·색각 이상 감사, 테스트와 릴리스 준비를 도왔어요. Antigravity는 AI 도구예요.
+
 알파 3 민트색 앞치마 캐릭터는 사용자 방향에 따라 ChatGPT/Codex가 AI 도움으로 구현한 절차적 벡터 데이터이며 사람이 손으로 그렸다고 주장하지 않아요. 소유·허락 권한은 실제 보유한 권리에 한하며 [자산 기록](ASSET-LICENSING.ko.md)을 참고하세요.

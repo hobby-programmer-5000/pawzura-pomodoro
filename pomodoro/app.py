@@ -14,6 +14,7 @@ from .options import Options
 from .settings import create_settings
 from .surfaces import TimerPet, draw_tomato
 from .text import TEXT
+from .theme import MENU_STYLESHEET
 from .timer import DEFAULT_REST_MINUTES, DEFAULT_WORK_MINUTES, MAX_MINUTES, PomodoroTimer
 
 
@@ -55,7 +56,9 @@ class Companion:
         self.pet.placement_changed.connect(self.save_placement)
         self.pet.badge.clicked.connect(self.toggle)
         self.pet.menu = QMenu(self.pet)
+        self.pet.menu.setStyleSheet(MENU_STYLESHEET)
         self.tray_menu = QMenu()
+        self.tray_menu.setStyleSheet(MENU_STYLESHEET)
         menus = (self.pet.menu, self.tray_menu)
         self.actions = {}
         self.language_menus = []
@@ -168,7 +171,9 @@ class Companion:
         countdown, action = display
         self.actions["toggle"].setText(action)
         self.actions["reset"].setEnabled(self.timer.phase != "ready")
-        self.pet.set_countdown(self.countdown(compact=True), action)
+        self.pet.set_countdown(
+            self.countdown(compact=True), action, self.timer.phase, self.timer.paused,
+        )
         self.tray.setToolTip(f"{TITLE} · {countdown}")
         if self.options:
             self.options.update_timer(countdown, action)
@@ -200,12 +205,18 @@ class Companion:
         message = self.text[f"{phase}_cue"].format(minutes=minutes)
         return f"{self.text['preview']} · {message}" if preview else message
 
-    def cue_labels(self, preview=False):
+    def cue_labels(self, preview=False, phase=None):
+        phase_label = self.text[phase] if phase in self.text else ""
+        if preview and phase_label:
+            phase_label = f"{self.text['preview']} · {phase_label}"
+        tip = self.text["break_tip"] if phase == "break" else self.text["waiting_tip"] if phase == "waiting" else ""
         return {
             "start": self.text["start"],
             "snooze": self.text["snooze"].format(minutes=self.snooze_minutes),
             "dismiss": self.text["close_preview"] if preview else self.text["dismiss"],
             "off": self.text["effects_off"],
+            "phase_label": phase_label,
+            "tip": tip,
         }
 
     def cue_detail(self, phase, preview=False):
@@ -217,14 +228,15 @@ class Companion:
     def show_cue(self, phase, preview=False):
         self.cues.show(
             phase, self.cue_settings[phase], self.cue_text(phase, preview), self.cue_detail(phase, preview),
-            self.cue_labels(preview), self.pet.geometry().topLeft(), preview,
+            self.cue_labels(preview, phase), self.pet.geometry().topLeft(), preview,
         )
 
     def update_cue_text(self):
         if self.cues.phase:
             self.cues.set_text(
                 self.cue_text(self.cues.phase, self.cues.preview),
-                self.cue_detail(self.cues.phase, self.cues.preview), self.cue_labels(self.cues.preview),
+                self.cue_detail(self.cues.phase, self.cues.preview),
+                self.cue_labels(self.cues.preview, self.cues.phase),
                 self.pet.geometry().topLeft(),
             )
 
@@ -286,9 +298,12 @@ class Companion:
         self.timer.rest = minutes
         self.save(rest=minutes)
 
+    def set_durations(self, work, rest):
+        self.timer.work, self.timer.rest = work, rest
+        self.save(work=work, rest=rest)
+
     def restore_durations(self):
-        self.timer.work, self.timer.rest = DEFAULT_WORK_MINUTES, DEFAULT_REST_MINUTES
-        self.save(work=DEFAULT_WORK_MINUTES, rest=DEFAULT_REST_MINUTES)
+        self.set_durations(DEFAULT_WORK_MINUTES, DEFAULT_REST_MINUTES)
 
     def startup_enabled(self):
         try:
