@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from PySide6.QtCore import QPoint, QSettings, Qt
@@ -192,6 +193,35 @@ class EffectTests(unittest.TestCase):
             )
             owner.cues.animation.setCurrentTime(2000)
             self.assertIsNone(owner.cues.phase)
+
+    def test_countdown_changes_only_the_detail_line(self):
+        owner, cues = self.owner, self.owner.cues
+        owner.pet.timer.stop()  # Keep the anchor still for this check.
+        owner.set_cue("work", "dim", "interval", 1, False)
+        owner.toggle()
+        cues.animation.setCurrentTime(220)
+        window = self.first_window()
+        panel = window.panel.geometry()
+        with patch.object(cues, "layout") as layout, patch.object(window, "update") as update:
+            self.clock.now = 1.2
+            owner.tick()
+        layout.assert_not_called()
+        update.assert_not_called()  # No full-screen repaint for a new second.
+        self.assertEqual(window.detail.text(), owner.countdown())
+        self.assertTrue(window.detail.text().endswith("49:59"))
+        self.assertEqual(window.panel.geometry(), panel)
+        with patch.object(cues, "layout", wraps=cues.layout) as layout:
+            owner.set_language("ko")  # New wording needs a new layout.
+        layout.assert_called()
+        self.assertEqual(window.title.text(), cues.message)
+        self.assertIn("작업 시작", window.title.text())
+        owner.set_cue("work", "bubble", "interval", 1, False)
+        with patch.object(cues, "layout", wraps=cues.layout) as layout:
+            owner.pet.move(owner.pet.pos() + QPoint(-60, 0))  # The bubble follows the companion.
+            self.clock.now = 2.4
+            owner.tick()
+        layout.assert_called()
+        self.assertEqual(cues.anchor, owner.pet.geometry().topLeft())
 
     def finish_current_work_and_break(self):
         self.clock.now = self.owner.timer.deadline

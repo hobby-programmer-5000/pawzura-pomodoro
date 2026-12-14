@@ -6,7 +6,7 @@ from math import isfinite, sin
 import re
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
 
 from .classic import draw_classic
 
@@ -102,55 +102,87 @@ def blend(a, b, amount):
     return [x + (y - x) * amount for x, y in zip(a, b)]
 
 
+def pose_path(standing, seated, amount):
+    path = QPainterPath()
+    for a, b in zip(standing, seated):
+        coords = blend(a[1:], b[1:], amount)
+        if a[0] == "M": path.moveTo(*coords)
+        elif a[0] == "L": path.lineTo(*coords)
+        elif a[0] == "C": path.cubicTo(*coords)
+        else: path.closeSubpath()
+    return path
+
+
+@lru_cache(maxsize=1)
+def compiled():
+    """Pens, brushes and both settled poses, built once instead of on every frame.
+
+    A pet spends nearly all its time fully standing or fully seated, so only the
+    short sit/stand transition still interpolates its geometry while painting.
+    """
+    data = artwork()
+    palette = {name: QColor(value) for name, value in data["palette"].items()}
+    layers = []
+    for layer in data["layers"]:
+        stroke, fill, kind = layer.get("stroke"), layer.get("fill"), layer["kind"]
+        pen = QPen(palette[stroke], layer.get("width", 1), Qt.PenStyle.SolidLine,
+                   Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin) if stroke else Qt.PenStyle.NoPen
+        if isinstance(fill, list):
+            gradient = QLinearGradient(*data["gradient"])
+            gradient.setColorAt(0, palette[fill[0]])
+            gradient.setColorAt(1, palette[fill[-1]])
+            brush = QBrush(gradient)
+        else:
+            brush = palette[fill] if fill else Qt.BrushStyle.NoBrush
+        standing, seated = layer["standing"], layer["seated"]
+        if kind == "path":
+            settled = {amount: pose_path(standing, seated, amount) for amount in (0.0, 1.0)}
+        else:
+            settled = {amount: blend(standing, seated, amount) for amount in (0.0, 1.0)}
+        closed_eye = None
+        if layer.get("role") == "eye":
+            closed_eye = QPen(palette[fill], 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+        layers.append((layer.get("role"), kind, pen, brush, standing, seated, settled, closed_eye))
+    return tuple(layers)
+
+
 def draw_tomato(painter, phase=0.0, direction=1, walking=False, resting=False, reaction=None, seated=None, character="sprout"):
     seated = float(resting) if seated is None else max(0.0, min(1.0, seated))
     if character == "classic":
         return draw_classic(painter, phase, direction, walking, resting, reaction, seated)
-    data = artwork()
+    layers = compiled()
     walking = walking and seated == 0
+    closed = resting and seated >= .5
+    lifted = bool(reaction) and seated == 0
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.translate(72, 0)
     painter.scale(direction, 1)
     painter.translate(-72, -abs(sin(phase)) * 2.5 if walking else 0)
-    for layer in data["layers"]:
-        painter.save()
-        role = layer.get("role")
-        if walking and role in ("left_foot", "right_foot"):
-            sign = 1 if role == "left_foot" else -1
-            painter.translate(sign * sin(phase) * 7, -max(0, sign * sin(phase)) * 4)
-        if reaction and seated == 0 and role in ("left_arm", "right_arm"):
-            painter.translate(0, -8 * abs(sin(phase)) if reaction == "wave" else -7 if reaction == "cheer" else 0)
-        stroke = layer.get("stroke")
-        painter.setPen(QPen(QColor(data["palette"][stroke]), layer.get("width", 1), Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin) if stroke else Qt.PenStyle.NoPen)
-        fill = layer.get("fill")
-        if isinstance(fill, list):
-            gradient = QLinearGradient(*data["gradient"])
-            gradient.setColorAt(0, QColor(data["palette"][fill[0]]))
-            gradient.setColorAt(1, QColor(data["palette"][fill[-1]]))
-            painter.setBrush(gradient)
+    for role, kind, pen, brush, standing, seated_pose, settled, closed_eye in layers:
+        moved = (walking and role in ("left_foot", "right_foot")) or (lifted and role in ("left_arm", "right_arm"))
+        if moved:
+            painter.save()
+            if walking and role in ("left_foot", "right_foot"):
+                sign = 1 if role == "left_foot" else -1
+                painter.translate(sign * sin(phase) * 7, -max(0, sign * sin(phase)) * 4)
+            if lifted and role in ("left_arm", "right_arm"):
+                painter.translate(0, -8 * abs(sin(phase)) if reaction == "wave" else -7 if reaction == "cheer" else 0)
+        painter.setPen(pen)
+        painter.setBrush(brush)
+        if kind == "path":
+            painter.drawPath(settled[seated] if seated in settled else pose_path(standing, seated_pose, seated))
         else:
-            painter.setBrush(QColor(data["palette"][fill]) if fill else Qt.BrushStyle.NoBrush)
-        if layer["kind"] == "path":
-            path = QPainterPath()
-            for a, b in zip(layer["standing"], layer["seated"]):
-                coords = blend(a[1:], b[1:], seated)
-                if a[0] == "M": path.moveTo(*coords)
-                elif a[0] == "L": path.lineTo(*coords)
-                elif a[0] == "C": path.cubicTo(*coords)
-                else: path.closeSubpath()
-            painter.drawPath(path)
-        else:
-            values = blend(layer["standing"], layer["seated"], seated)
-            if role == "eye" and resting and seated >= .5:
+            values = settled[seated] if seated in settled else blend(standing, seated_pose, seated)
+            if closed_eye is not None and closed:
                 x, y, w, h = values
                 painter.setBrush(Qt.BrushStyle.NoBrush)
-                painter.setPen(QPen(QColor(data["palette"][fill]), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                painter.setPen(closed_eye)
                 painter.drawArc(QRectF(x - 1, y + h * .15, w + 2, h * .7), 180 * 16, 180 * 16)
-            elif layer["kind"] == "ellipse":
+            elif kind == "ellipse":
                 painter.drawEllipse(QRectF(*values))
             else:
                 painter.drawLine(QPointF(*values[:2]), QPointF(*values[2:]))
-        painter.restore()
+        if moved:
+            painter.restore()
     painter.restore()

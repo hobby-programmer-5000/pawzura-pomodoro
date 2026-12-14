@@ -10,7 +10,7 @@
 
 그래서 지금 보고 있는 컴퓨터 화면에 휴식할 시간이라는 표시가 크고 분명하게 나타나면 좋겠다고 생각했어요. 쉬어야 할 때를 놓치지 않도록 눈에 띄는 시각적 알림을 만들고 싶어서 Pawzura 포모도로를 만들었어요.
 
-[Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases)에서 **포터블 ZIP** 또는 **단일 EXE**를 선택하세요. ZIP은 전체를 풀고 **PawzuraPomodoro.exe**를 실행하며, 버전 이름이 붙은 단일 EXE는 그 파일만 실행하면 돼요. 둘 다 Python 설치는 필요 없어요. 0.2.0 배포본은 미서명이라 SmartScreen 경고가 나타날 수 있어요. [빌드·검증·삭제 안내](BUILD.ko.md).
+[Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases)에서 **포터블 ZIP** 또는 **단일 EXE**를 선택하세요. ZIP은 전체를 풀고 **PawzuraPomodoro.exe**를 실행하며, 버전 이름이 붙은 단일 EXE는 그 파일만 실행하면 돼요. 둘 다 Python 설치는 필요 없어요. 0.2.1 배포본은 미서명이라 SmartScreen 경고가 나타날 수 있어요. [빌드·검증·삭제 안내](BUILD.ko.md).
 
 [Windows 11 수동 테스트 시나리오](TESTING.ko.md).
 

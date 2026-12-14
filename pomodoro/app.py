@@ -222,10 +222,10 @@ class Companion:
 
     def update_cue_text(self):
         if self.cues.phase:
-            self.cues.anchor = self.pet.geometry().topLeft()
             self.cues.set_text(
                 self.cue_text(self.cues.phase, self.cues.preview),
                 self.cue_detail(self.cues.phase, self.cues.preview), self.cue_labels(self.cues.preview),
+                self.pet.geometry().topLeft(),
             )
 
     def refresh_effect_action(self):

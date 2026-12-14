@@ -15,6 +15,19 @@ DOCS = ("LICENSE", "README.md", "README.ko.md", "BUILD.md", "BUILD.ko.md",
 
 ART = "pomodoro/art/sprout-tomato-v1.json"
 
+# The app has no network function. Pawzura's optional online character module is
+# never imported (pomodoro/surfaces.py), so it, the socket/TLS modules and the
+# OpenSSL libraries they load stay out of the bundle; hashlib then uses CPython's
+# built-in digests. Shipping any of them again needs its own license review.
+EXCLUDED_MODULES = ("pawzura.characters", "ssl", "_ssl", "socket", "_socket", "_hashlib")
+NETWORK_FILES = ("_ssl.", "_socket.", "_hashlib.", "libssl", "libcrypto")
+
+
+def check_offline(names):
+    found = sorted(name for name in names if Path(name).name.lower().startswith(NETWORK_FILES))
+    if found:
+        raise ValueError(f"Network/OpenSSL runtime needs source/license review: {found}")
+
 
 def check_art(info, read):
     expected = info.get("art_sha256", {})
@@ -76,6 +89,7 @@ def check_single(executable):
     for name in names:
         if Path(name).suffix.lower() in {".ini", ".lock", ".log"}:
             raise ValueError(f"Private settings in archive: {name}")
+    check_offline(names)
     for name, expected in manifest.items():
         path = Path(name)
         if path.is_absolute() or ".." in path.parts or ":" in name or path.suffix.lower() in {".ini", ".lock", ".log"}:
@@ -119,6 +133,7 @@ def check(folder, *, embedded=False):
     supported_qt = {"Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Network.dll",
                     "Qt6OpenGL.dll", "Qt6OpenGLWidgets.dll", "Qt6Svg.dll", "Qt6SvgWidgets.dll",
                     "Qt6DBus.dll", "Qt6PrintSupport.dll", "Qt6Xml.dll", "Qt6Test.dll"}
+    check_offline(p.relative_to(folder).as_posix() for p in paths)
     unexpected_qt = {p.name for p in (folder / "_internal").rglob("Qt6*.dll")} - supported_qt
     if unexpected_qt:
         raise ValueError(f"Qt modules need additional source/license review: {sorted(unexpected_qt)}")
