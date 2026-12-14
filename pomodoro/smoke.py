@@ -18,6 +18,11 @@ from .settings import create_settings
 from .startup import Startup
 
 
+# The app has no network function; nothing it runs may bring these in.
+NETWORK_MODULES = frozenset({"socket", "_socket", "ssl", "_ssl", "http.client", "urllib.request",
+                             "pawzura.characters"})
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -248,6 +253,9 @@ def check(render_dir=None):
         require(Path(legacy.fileName()).read_bytes() == legacy_bytes, "Legacy profile preserved")
         require(not startup.enabled(), "Diagnostic leaves startup off")
         report["checks"].append("startup uses memory registry only; 50/10 restore and embedded license dialog")
+        loaded = sorted(NETWORK_MODULES & set(sys.modules))
+        require(not loaded, f"Network modules loaded: {loaded}")
+        report["checks"].append("no network module was loaded by any of the above")
         report.update(status="PASS", screens=len(app.screens()))
         return report
     finally:

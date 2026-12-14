@@ -6,4 +6,6 @@
 
 **ChatGPT (Codex)** assisted with implementation, original tomato drawing, tests, demonstration media and documentation under the user's direction. It is an AI tool. Git commits use the established public contributor identities.
 
+**Claude (Claude Code)** assisted with the 0.2.1 review, fixes, tests, measurements and documentation under the user's direction. It is an AI tool.
+
 The alpha-3 mint-apron character is AI-assisted procedural vector data implemented by ChatGPT/Codex under the user’s direction, not claimed as a hand-drawn human work. Human ownership/authority extends only to rights actually held; see the [asset record](ASSET-LICENSING.md).

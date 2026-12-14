@@ -4,8 +4,8 @@ from time import monotonic
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import QPoint, QPointF, QSettings
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings
+from PySide6.QtWidgets import QApplication, QDialog
 
 from pomodoro.app import Companion
 
@@ -140,6 +140,16 @@ class VisibilityTests(unittest.TestCase):
             owner.options.close()
             self.assertTrue(owner.pet_visible and owner.pet.isVisible())
             self.assertEqual(owner.cues.phase, "waiting")
+
+    def test_reopening_licenses_keeps_a_single_window(self):
+        owner = self.owner
+        owner.show_options()
+        for _ in range(4):
+            owner.options.licenses_button.click()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(len(owner.options.findChildren(QDialog)), 1)
+        self.assertTrue(owner.options.licenses_dialog.isVisible())
+        owner.options.licenses_dialog.close()
 
     def test_compact_options_keep_visibility_and_bottom_controls_reachable(self):
         owner = self.owner

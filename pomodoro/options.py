@@ -258,11 +258,15 @@ class Options(QDialog):
             root = beside_exe if (beside_exe / "THIRD-PARTY-NOTICES.md").is_file() else Path(sys._MEIPASS)
         suffix = ".ko" if self.controller.language == "ko" else ""
         path = root / f"THIRD-PARTY-NOTICES{suffix}.md"
-        if not path.is_file():
+        try:
+            content = path.read_text("utf-8")
+        except (OSError, ValueError):
             QMessageBox.warning(self, "Pawzura Pomodoro", self.controller.text["licenses_missing"])
             return
         if self.licenses_dialog:
+            # Replace the previous window instead of keeping one more copy per click.
             self.licenses_dialog.close()
+            self.licenses_dialog.deleteLater()
         dialog = QDialog(self)
         self.licenses_dialog = dialog
         dialog.setWindowTitle(f"Pawzura Pomodoro {__version__} · {self.controller.text['licenses']}")
@@ -272,7 +276,6 @@ class Options(QDialog):
         browser.setSearchPaths([str(root)])
         browser.document().setBaseUrl(QUrl.fromLocalFile(str(root) + "/"))
         browser.setOpenExternalLinks(True)
-        content = path.read_text("utf-8")
         info = root / "BUILD-INFO.json"
         try:
             metadata = json.loads(info.read_text("utf-8")) if info.stat().st_size < 128000 else {}

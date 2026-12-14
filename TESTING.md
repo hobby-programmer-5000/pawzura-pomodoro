@@ -233,3 +233,13 @@ Use disposable profiles in both languages.
 | H02 | Hide during work; reach break and waiting, snooze, then start work from tray/Options. Timer and reminders continue; the avatar stays hidden. Show during break/waiting/rising: the current pose returns without a movement jump. |
 | H03 | Hide a pinned or walking avatar and restart. Preserve visibility, walking and saved placement. Language/character/effect changes do not show it; Bring companion back explicitly shows it on the primary display. |
 | H04 | In a test harness without a tray, hiding opens Options without dismissing reminders; closing Options restores the avatar. In a 600 × 400 Options window (within 800 × 480 logical work area), scroll both tabs and reach visibility/timer/close controls in EN/KO. Hardware removal/mixed-DPI and actual OS tray clicks require separate manual evidence. |
+
+## Version 0.2.1 idle and offline cases
+
+| ID | Procedure and acceptance |
+| --- | --- |
+| I01 | Reach a break and wait until the companion sits. In Task Manager its CPU use stays near zero while the badge countdown keeps changing every second. Start work: it stands up and walks smoothly. |
+| I02 | Pin the companion, wait 20 seconds: it still waves occasionally. Hover and move the pointer across it: it turns to face the pointer at once. Drag it: it follows without lag. |
+| I03 | Keep a dim or cover reminder for the whole interval: the countdown line changes every second and nothing else flickers. Change language while it is shown: the title and buttons change. |
+| I04 | Open Options > Licenses five times: one window, with the latest text. In the ZIP's `_internal` folder there is no `libssl`, `libcrypto`, `_ssl`, `_socket` or `_hashlib` file. |
+| I05 | Sleep and resume, and connect or remove a monitor, while pinned and while seated: the companion stays reachable. Not covered by automated checks. |

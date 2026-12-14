@@ -63,6 +63,13 @@ class TomatoStamp(QWidget):
         self.resting = False
         self.character = "sprout"
 
+    def show_as(self, character=None, resting=None):
+        look = (self.character if character is None else character,
+                self.resting if resting is None else resting)
+        if look != (self.character, self.resting):
+            self.character, self.resting = look
+            self.update()
+
     def paintEvent(self, _):
         painter = QPainter(self)
         painter.scale(.6, .6)
@@ -134,7 +141,7 @@ class ScreenCue(QWidget):
         interactive = effect.interactive
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not interactive)
         self.setWindowFlag(Qt.WindowType.WindowTransparentForInput, not interactive)
-        self.tomato.resting = phase == "break"
+        self.tomato.show_as(resting=phase == "break")
         self.tomato.setVisible(effect.style in ("bubble", "dim", "cover"))
         self.detail.setVisible(effect.style != "edge" or interactive)
         for action, button in self.buttons.items():
@@ -148,13 +155,18 @@ class ScreenCue(QWidget):
             if preview:
                 visible = interactive and action == "dismiss"
             button.setVisible(visible)
+        self.update()
 
     def set_text(self, message, detail, labels):
         self.title.setText(message)
         self.detail.setText(detail)
         for action, button in self.buttons.items():
             button.setText(labels[action])
-        self.tomato.update()
+
+    def set_strength(self, strength):
+        if strength != self.strength:
+            self.strength = strength
+            self.update()
 
     def place(self, screen, anchor):
         self.winId()
@@ -266,13 +278,14 @@ class ScreenCues(QObject):
                 self.windows[screen] = window
                 window.configure(self.phase, self.effect, self.generation, self.preview)
             window = self.windows[screen]
-            window.tomato.character = self.character
-            window.tomato.update()
+            # Each step repaints only what it changes. A cue kept for a whole
+            # interval is laid out again every second, and repainting every
+            # full-screen window each time would cost far more than the text.
+            window.tomato.show_as(self.character)
             window.set_text(self.message, self.detail, self.labels)
-            window.strength = float(self.animation.currentValue() or 0)
+            window.set_strength(float(self.animation.currentValue() or 0))
             window.place(screen, self.anchor)
             window.show()
-            window.update()
 
     def show(self, phase, effect, message, detail, labels, anchor, preview=False):
         self.clear()
@@ -290,20 +303,27 @@ class ScreenCues(QObject):
         self.animation.start()
         self.changed.emit()
 
-    def set_text(self, message, detail, labels):
-        self.message, self.detail, self.labels = message, detail, labels
-        self.layout()
+    def set_text(self, message, detail, labels, anchor=None):
+        anchor = self.anchor if anchor is None else anchor
+        moved = anchor != self.anchor and self.effect.style in ("bubble", "edge")
+        reworded = (message, labels) != (self.message, self.labels)
+        counted = detail != self.detail
+        self.message, self.detail, self.labels, self.anchor = message, detail, labels, anchor
+        if moved or reworded:
+            self.layout()
+        elif counted and self.phase:
+            # Only the one-line countdown changed, so the panel keeps its size and place.
+            for window in self.windows.values():
+                window.detail.setText(detail)
 
     def set_character(self, character):
         self.character = character
         for window in self.windows.values():
-            window.tomato.character = character
-            window.tomato.update()
+            window.tomato.show_as(character)
 
     def update_strength(self, strength):
         for window in self.windows.values():
-            window.strength = float(strength)
-            window.update()
+            window.set_strength(float(strength))
 
     def finish_animation(self):
         if self.effect.retention == "timed":

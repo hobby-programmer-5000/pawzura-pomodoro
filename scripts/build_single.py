@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from check_distribution import DOCS, check_single, digest
+from check_distribution import DOCS, EXCLUDED_MODULES, check_single, digest
 from sign_windows import sign
 
 
@@ -34,7 +34,7 @@ def build_single(root, folder, work, dist_dir, environment, icon, version_file, 
     payload.append(("PAYLOAD-MANIFEST.json", str(resources / "PAYLOAD-MANIFEST.json"), "DATA"))
     name = f"PawzuraPomodoro-{info['version']}-windows-x64"
     spec = work / "single.spec"
-    source = f'''a = Analysis([{str(root / 'run.py')!r}], pathex=[{str(root)!r}], binaries=[], datas=[], hiddenimports=[], hookspath=[], runtime_hooks=[], excludes=[], noarchive=False, optimize=0)
+    source = f'''a = Analysis([{str(root / 'run.py')!r}], pathex=[{str(root)!r}], binaries=[], datas=[], hiddenimports=[], hookspath=[], runtime_hooks=[], excludes={list(EXCLUDED_MODULES)!r}, noarchive=False, optimize=0)
 pyz = PYZ(a.pure)
 payload = {payload!r}
 exe = EXE(pyz, a.scripts, payload, [], name={name!r}, debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=False, icon={str(icon)!r}, version={str(version_file)!r}, manifest={str(manifest_file)!r})

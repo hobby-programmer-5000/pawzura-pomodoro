@@ -13,7 +13,7 @@ import sys
 import tomllib
 import zipfile
 
-from check_distribution import DOCS, check, digest
+from check_distribution import DOCS, EXCLUDED_MODULES, check, digest
 from build_single import build_single
 from sign_windows import sign
 
@@ -98,6 +98,7 @@ def main(dist_dir, *, single_exe=False, tool=None, thumbprint=None, signing_requ
             "--name", NAME, "--icon", str(icon), "--version-file", str(version_file),
             "--manifest", str(manifest_file), "--specpath", str(work),
             "--add-data", str(ROOT / "pomodoro/art") + ";pomodoro/art",
+            *(part for module in EXCLUDED_MODULES for part in ("--exclude-module", module)),
             "--distpath", str(dist_dir), "--workpath", str(work / "pyinstaller"), str(ROOT / "run.py")]
     subprocess.run(args, cwd=ROOT, env=environment, check=True)
     output = dist_dir / NAME
@@ -118,6 +119,8 @@ def main(dist_dir, *, single_exe=False, tool=None, thumbprint=None, signing_requ
         for entry in dist.files or []:
             if "licens" not in str(entry).lower() and Path(entry).name.lower() not in {"copying", "notice"}:
                 continue
+            if Path(entry).suffix.lower() in {".py", ".pyc"} or "__pycache__" in Path(entry).parts:
+                continue  # Code of a module named "licenses" (packaging.licenses), not a license text.
             source = Path(dist.locate_file(entry))
             if source.is_file() and ".." not in Path(entry).parts:
                 dest = installed / name / entry

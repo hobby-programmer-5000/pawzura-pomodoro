@@ -43,3 +43,17 @@ The MIT follow-up removes only the explanation below the character picker. Both 
 On Windows 10 x64 build 19045, standard CPython 3.14.7 and PySide6 6.12.0: **38 tests passed, no skips**, including five visibility regressions. Coverage includes shared menu/checkbox state in EN/KO, persisted hiding and pinning, hidden work/break/wait/snooze, current-pose restoration without a movement catchup, monitor-area fitting, Home recovery, and mocked missing-tray fallback. The native disposable-profile diagnostic passed on three connected screens; EN/KO normal, hidden and 600 × 400 compact Options renders were inspected. Scrollable tabs keep controls reachable in a smaller logical work area. These are widget-driven and synthetic-clock checks, not actual OS tray clicks or a new hardware mixed-DPI/hot-plug test.
 
 The first restricted-runner visibility run failed only while cleaning Python TemporaryDirectory folders (WinError 5); native execution passed. No real registry startup entry or production profile was used. Frozen output and CI evidence are recorded separately for the exact release. Existing 0.1.0a3 media hashes remain unchanged; the old recordings do not demonstrate the 0.2.0 visibility feature. Windows 11 frozen/hardware/manual-input coverage remains pending as described above.
+
+## Version 0.2.1 source checks
+
+Version 0.2.1 changes no feature. On Windows 10 x64 build 19045, standard CPython 3.14.11 and PySide6 6.12.0: **47 tests passed, no skips**. Eight of the nine new tests were run against the 0.2.0 code and fail there. They cover a settled companion that is not repainted, the 33 ms / 250 ms tick, a countdown that changes only its own line of a reminder, a single Licenses window, no network module loaded, and the attributes of the pinned Pawzura `Pet` that this app relies on.
+
+- Drawing: 6,912 rendered frames (both characters, both directions, walking, reactions, seated poses) were compared with 0.2.0 by hash. None differ.
+- Random operation: 60 seeds of 400 steps on the offscreen platform with invariant checks. No failure.
+- Real windows: after three countdown changes the reminder panel on screen matched the widget's own rendering with no differing pixel.
+- CPU per second in a new process, median of three runs alternating with 0.2.0 on a machine with other load: seated break 55.7 ms to 2.9 ms, waiting 51.7 ms to 1.7 ms, pinned 61.8 ms to 4.6 ms, dim reminder kept for the interval 104.0 ms to 69.3 ms. Walking did not change measurably (76.2 ms and 82.4 ms, within run-to-run variation).
+- Cold start from source, imports included, median of five alternating runs: 934 ms to 710 ms. The network modules that are no longer imported account for the difference.
+- The comparison and measurement scripts for the six items in this list are not part of this repository; the figures are a local record.
+- The first frame of a new process is not faster. Pens and paths are now built once and reused, which only helps the frames after it.
+
+A fresh environment built from the documented steps failed on 0.2.0: the license collector copied the code of `packaging.licenses`, and the distribution check then rejected its `__pycache__`. The collector now skips code files. A review before release found that a repaint of the badge alone could leave a settled companion facing the old way after its direction changed; that is fixed and tested. Sleep/resume and monitor hot-plug were not tested. While pinned or hovered, Pawzura's own tick now runs four times a second instead of thirty.

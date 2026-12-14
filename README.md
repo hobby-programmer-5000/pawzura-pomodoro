@@ -10,7 +10,7 @@ When I get absorbed in work, I sometimes forget to take a break. Even with a Pom
 
 I made Pawzura Pomodoro because I wanted a large, clear visual reminder on the screen I am already using, so I can notice when it is time to rest.
 
-Download either the **portable ZIP** or the **standalone EXE** from [Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases). For the ZIP, extract everything and open **PawzuraPomodoro.exe**. The versioned standalone EXE runs by itself. Neither needs Python installed. Version 0.2.0 is unsigned; SmartScreen can still warn. [Build, verification and removal](BUILD.md).
+Download either the **portable ZIP** or the **standalone EXE** from [Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases). For the ZIP, extract everything and open **PawzuraPomodoro.exe**. The versioned standalone EXE runs by itself. Neither needs Python installed. Version 0.2.1 is unsigned; SmartScreen can still warn. [Build, verification and removal](BUILD.md).
 
 [Windows 11 manual test scenarios](TESTING.md).
 
