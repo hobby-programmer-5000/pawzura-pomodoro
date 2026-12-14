@@ -10,7 +10,7 @@ When I get absorbed in work, I sometimes forget to take a break. Even with a Pom
 
 I made Pawzura Pomodoro because I wanted a large, clear visual reminder on the screen I am already using, so I can notice when it is time to rest.
 
-Download either the **portable ZIP** or the **standalone EXE** from [Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases). For the ZIP, extract everything and open **PawzuraPomodoro.exe**. The versioned standalone EXE runs by itself. Neither needs Python installed. Version 0.2.1 is unsigned; SmartScreen can still warn. [Build, verification and removal](BUILD.md).
+Download either the **portable ZIP** or the **standalone EXE** from [Releases](https://github.com/hobby-programmer-5000/pawzura-pomodoro/releases). For the ZIP, extract everything and open **PawzuraPomodoro.exe**. The versioned standalone EXE runs by itself. Neither needs Python installed. Version 0.3.0 is unsigned; SmartScreen can still warn. [Build, verification and removal](BUILD.md).
 
 [Windows 11 manual test scenarios](TESTING.md).
 
@@ -49,6 +49,6 @@ The Pawzura movement dependency is pinned to [commit 23bd3b9](https://github.com
 
 Development checks use `python -m unittest discover -s tests -v`. Windows 11 testing results, methods and remaining coverage are recorded in [Test results](RESULTS.md). Product ownership and AI implementation roles are recorded in [Contributors](CONTRIBUTORS.md).
 
-Under **Options > General**, **Start with Windows** starts the chosen EXE when you sign in. It is off by default; keep the EXE in a permanent folder before enabling it. This option is available in normal packaged runs and disabled in source/custom test profiles. **50 / 10** beside the break time restores the default durations for the next interval.
+Under **Options > General**, **Start with Windows** starts the chosen EXE when you sign in. It is off by default; keep the EXE in a permanent folder before enabling it. This option is available in normal packaged runs and disabled in source/custom test profiles. Quick presets (**25 / 5**, **50 / 10**, **90 / 20**) set or restore durations for the next interval; **Options > Visual effects** shows a 3-transition overview strip above the per-event controls, and the companion badge and screen overlays use a color-vision-safe phase palette defined in [DESIGN.md](DESIGN.md).
 
 Alpha 2 separates the desktop profile from old manual-test/source settings. Its first normal run starts at 50/10 even if the old profile saved one minute. Later changes in the new desktop profile are preserved and shared by both EXE formats. See [profile locations and migration](BUILD.md). **Options > Licenses** opens component notices and the exact build source.

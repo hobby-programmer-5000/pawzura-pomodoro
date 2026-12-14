@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pawzura-pomodoro"
-version = "0.2.1"
+version = "0.3.0"
 description = "A visual Pomodoro timer with a walking tomato companion"
 readme = "README.md"
 requires-python = ">=3.12,<3.16"
@@ -23,4 +23,4 @@ pawzura-pomodoro = "pomodoro.app:main"
 include = ["pomodoro*"]
 
 [tool.setuptools.package-data]
-pomodoro = ["art/*.json", "art/*.md"]
+pomodoro = ["art/*.json", "art/*.md", "design/*.json"]

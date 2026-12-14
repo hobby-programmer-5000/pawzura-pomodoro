@@ -2,9 +2,13 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QPoint, QRectF, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .surfaces import draw_tomato
+from .theme import (
+    DARK, DIM_BACKDROP_RGBA, cue_panel_stylesheet, edge_color, make_mono_font,
+    make_ui_font,
+)
 
 
 STYLES = ("edge", "bubble", "banner", "dim", "cover")
@@ -96,35 +100,51 @@ class ScreenCue(QWidget):
         self.press_token = None
         self.effect = DEFAULTS["work"]
         self.preview = False
+        self._panel_style_key = None
+
         self.panel = QWidget(self)
         self.panel.setObjectName("cuePanel")
-        self.panel.setStyleSheet("""
-            QWidget#cuePanel { background: #253248; border-radius: 16px; }
-            QLabel { color: #f4f8ff; background: transparent; }
-            QPushButton {
-                background: #364760; color: #f4f8ff; border: 1px solid #8292a9;
-                border-radius: 7px; padding: 8px 12px;
-            }
-            QPushButton:hover { background: #48617f; }
-            QPushButton#start { background: #a8decd; color: #17392e; }
-        """)
+        self.panel.setStyleSheet(cue_panel_stylesheet("work", "dim"))
+
         layout = QVBoxLayout(self.panel)
-        layout.setContentsMargins(18, 14, 18, 14)
-        layout.setSpacing(9)
+        layout.setContentsMargins(22, 16, 22, 18)
+        layout.setSpacing(10)
+
+        self.accent_bar = QFrame(self.panel)
+        self.accent_bar.setObjectName("cueAccentBar")
+        self.accent_bar.setFixedSize(48, 4)
+        layout.addWidget(self.accent_bar, alignment=Qt.AlignmentFlag.AlignCenter)
+
         self.tomato = TomatoStamp(self.panel)
         layout.addWidget(self.tomato, alignment=Qt.AlignmentFlag.AlignCenter)
-        self.title = QLabel()
+
+        self.phase_pill = QLabel(self.panel)
+        self.phase_pill.setObjectName("cuePhasePill")
+        self.phase_pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.phase_pill, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        self.title = QLabel(self.panel)
+        self.title.setObjectName("cueTitle")
         self.title.setWordWrap(True)
         self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        font = self.title.font()
-        font.setPointSize(16)
-        font.setBold(True)
-        self.title.setFont(font)
+        self.title.setFont(make_ui_font(15, bold=True))
         layout.addWidget(self.title)
-        self.detail = QLabel()
+
+        self.tip = QLabel(self.panel)
+        self.tip.setObjectName("cueTip")
+        self.tip.setWordWrap(True)
+        self.tip.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.tip)
+
+        self.detail = QLabel(self.panel)
+        self.detail.setObjectName("cueDetail")
         self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.detail)
+        self.detail.setFont(make_mono_font(11, bold=True))
+        layout.addWidget(self.detail, alignment=Qt.AlignmentFlag.AlignCenter)
+
         grid = QGridLayout()
+        grid.setSpacing(8)
+        grid.setContentsMargins(0, 4, 0, 0)
         layout.addLayout(grid)
         self.buttons = {}
         self.callbacks = {}
@@ -132,18 +152,27 @@ class ScreenCue(QWidget):
             button = QPushButton()
             button.setObjectName(action)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
             grid.addWidget(button, row, column)
             self.buttons[action] = button
 
     def configure(self, phase, effect, token, preview):
         self.phase, self.effect, self.token, self.preview = phase, effect, token, preview
         self.press_token = None
+        style_key = (phase, effect.style)
+        if style_key != self._panel_style_key:
+            self._panel_style_key = style_key
+            self.panel.setStyleSheet(cue_panel_stylesheet(phase, effect.style))
         interactive = effect.interactive
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not interactive)
         self.setWindowFlag(Qt.WindowType.WindowTransparentForInput, not interactive)
         self.tomato.show_as(resting=phase == "break")
         self.tomato.setVisible(effect.style in ("bubble", "dim", "cover"))
         self.detail.setVisible(effect.style != "edge" or interactive)
+        compact = effect.style in ("banner", "edge")
+        self.title.setFont(make_ui_font(14 if compact else 16, bold=True))
+        margins = (20, 14, 20, 14) if compact else (24, 18, 24, 20)
+        self.panel.layout().setContentsMargins(*margins)
         for action, button in self.buttons.items():
             if action in self.callbacks:
                 button.clicked.disconnect(self.callbacks[action])
@@ -160,6 +189,13 @@ class ScreenCue(QWidget):
     def set_text(self, message, detail, labels):
         self.title.setText(message)
         self.detail.setText(detail)
+        phase_label = labels.get("phase_label", "")
+        self.phase_pill.setText(phase_label)
+        self.phase_pill.setVisible(bool(phase_label))
+        tip_text = labels.get("tip", "")
+        show_tip = bool(tip_text) and self.effect.style in ("dim", "cover")
+        self.tip.setText(tip_text)
+        self.tip.setVisible(show_tip)
         for action, button in self.buttons.items():
             button.setText(labels[action])
 
@@ -176,11 +212,12 @@ class ScreenCue(QWidget):
         self.setGeometry(screen.geometry())
         area = screen.availableGeometry().translated(-screen.geometry().topLeft())
         style = self.effect.style
-        width = min(500, area.width() - 32)
+        width = min(480, area.width() - 32)
         if style in ("bubble", "edge"):
-            width = min(360, width)
+            width = min(370, width)
         if style == "banner":
-            width = area.width() - 32
+            # Sleek centered floating island instead of a stretched full-monitor bar.
+            width = min(640, area.width() - 32)
         self.panel.setFixedWidth(width)
         # Refresh the hidden preview's layout before measuring newly visible
         # buttons; otherwise its cached height can clip the waiting controls.
@@ -194,7 +231,7 @@ class ScreenCue(QWidget):
             if not screen.geometry().contains(anchor):
                 x, y = area.right() - width - 16, area.bottom() - self.panel.height() - 16
         elif style == "banner":
-            x, y = area.x() + 16, area.y() + 16
+            x, y = area.center().x() - width // 2, area.y() + 18
         else:
             x, y = area.center().x() - width // 2, area.center().y() - self.panel.height() // 2
         x = max(area.x() + 8, min(x, area.right() - width - 7))
@@ -222,13 +259,17 @@ class ScreenCue(QWidget):
         if self.effect.interactive and self.effect.anywhere:
             painter.fillRect(bounds, QColor(0, 0, 0, 1))
         if self.effect.style == "dim":
-            painter.fillRect(bounds, QColor(14, 24, 36, 95))
+            painter.fillRect(bounds, QColor(*DIM_BACKDROP_RGBA))
         elif self.effect.style == "cover":
-            painter.fillRect(bounds, QColor("#1b283b"))
+            painter.fillRect(bounds, QColor(DARK["surface_canvas"]))
         elif self.effect.style == "edge":
-            color = "#a4d9bc" if self.phase == "break" else "#f2ce91" if self.phase == "waiting" else "#75b9e9"
-            painter.setPen(QPen(QColor(color), 3))
-            painter.drawRect(bounds.adjusted(2, 2, -2, -2))
+            base = edge_color(self.phase)
+            # Layered perimeter luminous frame; screen interior remains alpha 0.
+            for inset, stroke_w, alpha in ((2.0, 3, 240), (5.5, 4, 90), (10.0, 5, 36)):
+                ring = QColor(base)
+                ring.setAlpha(alpha)
+                painter.setPen(QPen(ring, stroke_w))
+                painter.drawRect(bounds.adjusted(inset, inset, -inset, -inset))
         painter.end()
 
 

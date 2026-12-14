@@ -8,4 +8,6 @@
 
 **Claude (Claude Code)** assisted with the 0.2.1 review, fixes, tests, measurements and documentation under the user's direction. It is an AI tool.
 
+**Google Antigravity (Gemini)** assisted with the 0.3.0 UI/UX redesign, W3C DTCG 2025.10 design tokens, accessibility/CVD audits, tests and release preparation under the user's direction. It is an AI tool.
+
 The alpha-3 mint-apron character is AI-assisted procedural vector data implemented by ChatGPT/Codex under the user’s direction, not claimed as a hand-drawn human work. Human ownership/authority extends only to rights actually held; see the [asset record](ASSET-LICENSING.md).

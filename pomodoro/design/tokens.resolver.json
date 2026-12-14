@@ -1,0 +1,31 @@
+{
+  "name": "Pawzura Pomodoro Design System Resolver",
+  "version": "2025.10",
+  "description": "W3C DTCG 2025.10 Resolver Module manifest governing Pawzura Pomodoro's Warm Studio Light (Options) and Warm Nocturne Dark (Overlays & Companion Badge) contexts.",
+  "sets": {
+    "core": {
+      "description": "Base 3-tier primitive, semantic, and component token set",
+      "sources": [
+        { "$ref": "./tokens.dtcg.json" }
+      ]
+    }
+  },
+  "modifiers": {
+    "surface": {
+      "description": "Desktop window (light studio) vs ambient screen overlay (dark nocturne)",
+      "default": "light",
+      "contexts": {
+        "light": [
+          { "$ref": "./tokens.dtcg.json#/semantic/color" }
+        ],
+        "dark": [
+          { "$ref": "./tokens.dtcg.json#/semantic/dark" }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/core" },
+    { "$ref": "#/modifiers/surface" }
+  ]
+}
