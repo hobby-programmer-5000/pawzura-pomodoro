@@ -33,6 +33,7 @@ class TimerPet(Pet):
         finally:
             pawzura_pet.safe_character = validate
         self.setWindowTitle("Pawzura Pomodoro")
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, False)
         self.badge = QPushButton(self)
         self.badge.setMaximumWidth(self.width() - 2)
         self.badge.setFocusPolicy(Qt.FocusPolicy.NoFocus)
